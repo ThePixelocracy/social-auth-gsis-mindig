@@ -1,19 +1,54 @@
-[tool.poetry]
-name = "social-auth-gsis"
-version = "0.5.8"
-description = "Social Auth backend for GSIS"
-authors = ["Paris Kasidiaris <paris@withlogic.co>"]
-license = "MIT"
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "social-auth-gsis-mindig"
+version = "1.0.0a1"
+description = "Social Auth backend for GSIS (maintained fork of social-auth-gsis)"
 readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    { name = "Paris Kasidiaris", email = "paris@withlogic.co" },
+    { name = "Μαριλένα Καδρέβη", email = "kadrevi@thepixelocracy.com" },
+]
+maintainers = [
+    { name = "Μαριλένα Καδρέβη", email = "kadrevi@thepixelocracy.com" },
+    { name = "Κρίτσας" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "django>=5.2",
+    # 5.0.0 fixes CVE-2026-57178; 5.x, 6.x and 7.x are tested.
+    "social-auth-core>=5.0.0,<8",
+    # 6.x pairs with core 5, 7.x with core 6, 8.x with core 7.
+    "social-auth-app-django>=6.0.0,<9",
+    "requests>=2.31.0,<3",
+    "xmltodict>=0.13.0,<0.14",
+]
 
-[tool.poetry.dependencies]
-python = ">=3.8"
-django = ">=4.2.0"
-social-auth-core = "^4.5.2"
-social-auth-app-django = "^5.0.0"
-requests = "^2.31.0"
-xmltodict = "^0.13.0"
+[dependency-groups]
+test = [
+    "pytest>=8",
+    "pytest-django>=4.9",
+    "responses>=0.25",
+]
+dev = [
+    { include-group = "test" },
+    "black>=24.2.0",
+]
 
-[tool.poetry.group.dev.dependencies]
-black = "^24.2.0"
-
+[tool.hatch.build.targets.wheel]
+packages = ["social_auth_gsis"]
