@@ -52,3 +52,58 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["social_auth_gsis"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "settings"
+# Only tests/ goes on sys.path, so under tox the package is imported from
+# the installed wheel, not from the source tree.
+pythonpath = ["tests"]
+testpaths = ["tests"]
+
+# Run with: uvx --with tox-uv tox
+[tool.tox]
+requires = ["tox>=4.22"]
+env_list = ["core5-min", "core5", "core6", "core7", "django60"]
+
+[tool.tox.env_run_base]
+description = "Run the test suite against the built wheel"
+package = "wheel"
+dependency_groups = ["test"]
+commands = [["pytest", { replace = "posargs", extend = true }]]
+
+[tool.tox.env.core5-min]
+description = "Lowest supported versions: core 5.0.0, app-django 6.0.0"
+deps = [
+    "social-auth-core==5.0.0",
+    "social-auth-app-django==6.0.0",
+    "django>=5.2,<5.3",
+]
+
+[tool.tox.env.core5]
+deps = [
+    "social-auth-core>=5,<6",
+    "social-auth-app-django>=6,<7",
+    "django>=5.2,<5.3",
+]
+
+[tool.tox.env.core6]
+deps = [
+    "social-auth-core>=6,<7",
+    "social-auth-app-django>=7,<8",
+    "django>=5.2,<5.3",
+]
+
+[tool.tox.env.core7]
+deps = [
+    "social-auth-core>=7,<8",
+    "social-auth-app-django>=8,<9",
+    "django>=5.2,<5.3",
+]
+
+[tool.tox.env.django60]
+description = "Django 6.0 with the latest core 7"
+deps = [
+    "social-auth-core>=7,<8",
+    "social-auth-app-django>=8,<9",
+    "django>=6.0,<6.1",
+]
