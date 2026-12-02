@@ -340,6 +340,10 @@ uvx --with tox-uv tox
 | `core6`     | 6.x              | 7.x                    | 5.2    |
 | `core7`     | 7.x              | 8.x                    | 5.2    |
 | `django60`  | 7.x              | 8.x                    | 6.0    |
+| `py310-core5` | 5.x (Python 3.10) | 6.x                 | 5.2    |
+| `py313-core7` | 7.x (Python 3.13) | 8.x                 | 5.2    |
+
+The other envs use the Python that runs tox. The `py310-*` and `py313-*` envs need Python 3.10 and 3.13; you can install them with `uv python install 3.10 3.13`.
 
 Run one env with `uvx --with tox-uv tox -e core7`. To run the tests directly in a development environment: `uv run pytest`.
 

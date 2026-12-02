@@ -63,7 +63,7 @@ testpaths = ["tests"]
 # Run with: uvx --with tox-uv tox
 [tool.tox]
 requires = ["tox>=4.22"]
-env_list = ["core5-min", "core5", "core6", "core7", "django60"]
+env_list = ["core5-min", "core5", "core6", "core7", "django60", "py310-core5", "py313-core7"]
 
 [tool.tox.env_run_base]
 description = "Run the test suite against the built wheel"
@@ -107,4 +107,22 @@ deps = [
     "social-auth-core>=7,<8",
     "social-auth-app-django>=8,<9",
     "django>=6.0,<6.1",
+]
+
+[tool.tox.env.py310-core5]
+description = "Lowest supported Python (3.10) with core 5"
+base_python = ["python3.10"]
+deps = [
+    "social-auth-core>=5,<6",
+    "social-auth-app-django>=6,<7",
+    "django>=5.2,<5.3",
+]
+
+[tool.tox.env.py313-core7]
+description = "Python 3.13 with core 7"
+base_python = ["python3.13"]
+deps = [
+    "social-auth-core>=7,<8",
+    "social-auth-app-django>=8,<9",
+    "django>=5.2,<5.3",
 ]
