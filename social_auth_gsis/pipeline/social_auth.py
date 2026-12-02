@@ -1,5 +1,10 @@
 from django.contrib.auth import get_user_model
-from social_core.exceptions import AuthAlreadyAssociated, AuthForbidden
+try:  # social-auth-core >= 6
+    from social_core.exceptions import AuthAssociationError
+    from social_core.exceptions import AuthPolicyError as AuthForbidden
+except ImportError:  # social-auth-core 5.x
+    from social_core.exceptions import AuthAlreadyAssociated as AuthAssociationError
+    from social_core.exceptions import AuthForbidden
 
 User = get_user_model()
 
@@ -32,7 +37,7 @@ def social_user(backend, uid, user=None, *args, **kwargs):
     if social:
         if user and social.user != user:
             msg = "Cannot associated federated with system user."
-            raise AuthAlreadyAssociated(backend, msg)
+            raise AuthAssociationError(backend, msg)
         elif not user:
             user = social.user
 
