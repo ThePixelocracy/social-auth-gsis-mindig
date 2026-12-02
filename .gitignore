@@ -6,8 +6,9 @@ __pycache__/
 build/
 dist/
 
-# Virtual environments
+# Virtual environments and local lock file
 .venv/
+uv.lock
 venv/
 env/
 
