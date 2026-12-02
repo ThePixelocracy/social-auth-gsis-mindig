@@ -36,7 +36,7 @@ dependencies = [
     # 6.x pairs with core 5, 7.x with core 6, 8.x with core 7.
     "social-auth-app-django>=6.0.0,<9",
     "requests>=2.31.0,<3",
-    "xmltodict>=0.13.0,<0.14",
+    "xmltodict>=0.13.0,<2",
 ]
 
 [dependency-groups]
@@ -72,10 +72,11 @@ dependency_groups = ["test"]
 commands = [["pytest", { replace = "posargs", extend = true }]]
 
 [tool.tox.env.core5-min]
-description = "Lowest supported versions: core 5.0.0, app-django 6.0.0"
+description = "Lowest supported versions: core 5.0.0, app-django 6.0.0, xmltodict 0.13.0"
 deps = [
     "social-auth-core==5.0.0",
     "social-auth-app-django==6.0.0",
+    "xmltodict==0.13.0",
     "django>=5.2,<5.3",
 ]
 

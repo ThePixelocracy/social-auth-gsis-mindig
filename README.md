@@ -12,6 +12,9 @@ The import name is unchanged: the package is still imported as `social_auth_gsis
 - Django 5.2, or newer
 - social-auth-core 5.0.0, or newer (up to 7.x)
 - social-auth-app-django 6.0.0, or newer (up to 8.x)
+- xmltodict 0.13.0, or newer (up to 1.x)
+
+From xmltodict 1.0.1, a GSIS userinfo response with entity declarations in a `<!DOCTYPE>` is rejected and the login fails (`ValueError` from 1.0.2; 1.0.1 rejects any `<!DOCTYPE>` with `ExpatError`). Earlier versions expand such entities silently. GSIS responses normally have no `<!DOCTYPE>`.
 
 Each social-auth-app-django major version works with exactly one social-auth-core major version, and installing this package picks a matching pair for you:
 
@@ -332,7 +335,7 @@ uvx --with tox-uv tox
 
 | tox env     | social-auth-core | social-auth-app-django | Django |
 | ----------- | ---------------- | ---------------------- | ------ |
-| `core5-min` | 5.0.0            | 6.0.0                  | 5.2    |
+| `core5-min` | 5.0.0 (and xmltodict 0.13.0) | 6.0.0          | 5.2    |
 | `core5`     | 5.x              | 6.x                    | 5.2    |
 | `core6`     | 6.x              | 7.x                    | 5.2    |
 | `core7`     | 7.x              | 8.x                    | 5.2    |
