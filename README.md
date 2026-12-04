@@ -221,6 +221,10 @@ Each `*Testing` backend talks to `test.gsis.gr` and has its own backend name, so
 
 Both are imported from `social_core.exceptions` and are subclasses of `AuthException`. `SocialAuthExceptionMiddleware` handles them as before.
 
+## Known issues
+
+- A GSIS login while another user is already logged in keeps that user logged in, and creates and links the `gsis-<tax id>` user without logging in as it. `social-auth-gsis` 0.5.8 with social-auth-core 4.5 and social-auth-app-django 5.4 does the same, so this is not a change from the upgrade.
+
 ## Upgrading from social-auth-gsis
 
 These steps take a project from `social-auth-gsis` 0.5.x (social-auth-core 4.x, social-auth-app-django 5.x) to `social-auth-gsis-mindig`. Your settings, `AUTHENTICATION_BACKENDS`, `SOCIAL_AUTH_PIPELINE` and URLs stay the same. If something goes wrong, see [Rolling back](#rolling-back).
@@ -460,8 +464,8 @@ Run one env with `uvx --with tox-uv tox -e core7`. To run the tests directly in 
 
 `social-auth-gsis`, which this package is a fork of, was written by Paris Kasidiaris.
 
-Report bugs and ask questions in [GitHub issues](https://github.com/ThePixelocracy/social-auth-gsis-mindig/issues). Report security vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
+Report bugs and ask questions in [GitHub issues](https://github.com/ThePixelocracy/social-auth-gsis-mindig/issues). Report security vulnerabilities privately, as described in [SECURITY.md](https://github.com/ThePixelocracy/social-auth-gsis-mindig/blob/main/SECURITY.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/ThePixelocracy/social-auth-gsis-mindig/blob/main/LICENSE).
