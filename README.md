@@ -219,19 +219,79 @@ Both are imported from `social_core.exceptions` and are subclasses of `AuthExcep
 
 ## Upgrading from social-auth-gsis
 
-These steps take a project from `social-auth-gsis` 0.5.x (social-auth-core 4.x, social-auth-app-django 5.x) to `social-auth-gsis-mindig`. Your settings, `AUTHENTICATION_BACKENDS`, `SOCIAL_AUTH_PIPELINE` and URLs stay the same.
+These steps take a project from `social-auth-gsis` 0.5.x (social-auth-core 4.x, social-auth-app-django 5.x) to `social-auth-gsis-mindig`. Your settings, `AUTHENTICATION_BACKENDS`, `SOCIAL_AUTH_PIPELINE` and URLs stay the same. If something goes wrong, see [Rolling back](#rolling-back).
 
 ### 1. Python and Django
 
 social-auth-app-django 6+ requires **Python 3.10+** and **Django 5.2+**; social-auth-core 7 requires **Python 3.11+**. Upgrade Python and Django first, if needed, following the [Django release notes](https://docs.djangoproject.com/en/5.2/releases/), and make sure your project works before you continue.
 
-### 2. Replace the package
+### 2. Back up and check the database
 
-Both packages install the same `social_auth_gsis` folder, so **remove the old package first**:
+Do this step **before you replace the package**, while `social-auth-gsis` is still installed. social-auth-app-django 7+ adds a column to the `social_django` models that the database only gets when you migrate, so with it installed commands such as `dumpdata` fail until then.
+
+Back up the whole database with your database's own tool (for example `pg_dump`). Also keep a copy of the GSIS links in a form Django can load again:
+
+```console
+python manage.py dumpdata social_django.usersocialauth --indent 2 > usersocialauth-backup.json
+```
+
+Write down which `social_django` migrations are applied. The last one is the migration to go back to if you need to [roll back](#rolling-back):
+
+```console
+python manage.py showmigrations social_django
+```
+
+If `0017_usersocialauth_user_social_auth_uid_required` is not applied yet (you are on social-auth-app-django older than 5.5.0), **check for rows with an empty `uid`**. Migration `0017` fails on them with `IntegrityError: CHECK constraint failed: user_social_auth_uid_required` (the exact message depends on the database):
+
+```console
+python manage.py shell -c "from social_django.models import UserSocialAuth; print(UserSocialAuth.objects.filter(uid='').count())"
+```
+
+or in SQL:
+
+```sql
+SELECT id, provider, user_id FROM social_auth_usersocialauth WHERE uid = '';
+```
+
+GSIS backends always store `gsis-<tax id>` or `gsis-pa-<tax id>` as `uid`, so empty rows come from elsewhere. A row without a `uid` cannot be used to log in, so usually you delete them (the backup above keeps a copy):
+
+```console
+python manage.py shell -c "from social_django.models import UserSocialAuth; print(UserSocialAuth.objects.filter(uid='').delete())"
+```
+
+or in SQL:
+
+```sql
+DELETE FROM social_auth_usersocialauth WHERE uid = '';
+```
+
+### 3. Replace the package
+
+Both packages install the same `social_auth_gsis` folder, so **remove the old package first**, then install the new one:
 
 ```console
 pip uninstall social-auth-gsis
 pip install social-auth-gsis-mindig==1.0.0a1
+```
+
+Check that only the new package is installed:
+
+```console
+pip list | grep social-auth-gsis
+```
+
+The output must list `social-auth-gsis-mindig` and no `social-auth-gsis`.
+
+**If you uninstall the old package after installing the new one**, the uninstall deletes `social_auth_gsis/backends.py` and `social_auth_gsis/pipeline/social_auth.py`, because both packages own these files. `pip list` still shows `social-auth-gsis-mindig`, but Django fails to start with:
+
+```text
+ModuleNotFoundError: No module named 'social_auth_gsis.backends'
+```
+
+To fix it, reinstall the new package; `--no-deps` keeps your other packages as they are:
+
+```console
+pip install --force-reinstall --no-deps social-auth-gsis-mindig==1.0.0a1
 ```
 
 In your requirements file, replace `social-auth-gsis` with `social-auth-gsis-mindig`, and remove (or raise) any pins of `social-auth-core` and `social-auth-app-django`:
@@ -245,9 +305,23 @@ In your requirements file, replace `social-auth-gsis` with `social-auth-gsis-min
 
 If you pin them on purpose, pick a matching pair from the table in [Requirements](#requirements), for example `social-auth-core>=6,<7` with `social-auth-app-django>=7,<8`.
 
-With Poetry: `poetry remove social-auth-gsis` and then `poetry add social-auth-gsis-mindig@1.0.0a1`.
+With Poetry, run the two commands one after the other:
 
-### 3. Login buttons become POST forms
+```console
+poetry remove social-auth-gsis
+poetry add social-auth-gsis-mindig@1.0.0a1
+```
+
+With uv, the same:
+
+```console
+uv remove social-auth-gsis
+uv add social-auth-gsis-mindig==1.0.0a1
+```
+
+If you use `uv pip` instead of a uv project, run `uv pip uninstall social-auth-gsis` and then `uv pip install social-auth-gsis-mindig==1.0.0a1`. To restore deleted files: `uv pip install --reinstall --no-deps social-auth-gsis-mindig==1.0.0a1`.
+
+### 4. Login buttons become POST forms
 
 social-auth-app-django 6+ only accepts POST, with a CSRF token, on the login view. Every login link such as:
 
@@ -260,46 +334,39 @@ must become a form:
 ```html
 <form method="post" action="{% url 'social:begin' 'gsis' %}">
   {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.GET.next }}">
   <button type="submit">Login with TaxisNet</button>
 </form>
 ```
 
+The `next` field keeps the page the user goes to after logging in, as the `?next=` of a link did.
+
 Search your templates (and any JavaScript or emails) for `social:begin` and for hard-coded `/login/gsis` URLs. A link left as-is returns `405 Method Not Allowed`.
 
-### 4. Database migrations
+### 5. Database migrations
 
-The new social-auth-app-django versions add migrations to `social_django`:
+The new social-auth-app-django versions add these migrations to `social_django`:
 
-| Migration                                              | Added in social-auth-app-django | What it does                                         |
-| ------------------------------------------------------ | ------------------------------- | ---------------------------------------------------- |
-| `0017_usersocialauth_user_social_auth_uid_required`    | 5.9                             | Adds a check constraint: `uid` must not be empty     |
-| `0018_usersocialauth_id_key` … `0022_nonce_timestamp_index` | 7.0 and later              | Adds the `id_key` column, nonce changes, data backfills |
+| Migration                                            | Added in social-auth-app-django | What it does                                                         |
+| ---------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------- |
+| `0017_usersocialauth_user_social_auth_uid_required`  | 5.5.0                           | Adds a check constraint: `uid` must not be empty                     |
+| `0018_usersocialauth_id_key`                         | 7.0.0                           | Adds the `id_key` column, `""` for existing rows                     |
+| `0019_oidc_nonce_lifetime`                           | 7.0.0                           | Gives stored OpenID Connect nonces a lifetime (data only)            |
+| `0020_backfill_id_keys`                              | 7.1.0                           | Fills `id_key` for rows of built-in social-core backends (data only) |
+| `0021_repair_twitch_id_keys`                         | 7.2.0                           | Corrects `id_key` for Twitch rows (data only)                        |
+| `0022_nonce_timestamp_index`                         | 7.2.0                           | Adds an index on the nonce timestamp                                 |
 
-**Before migrating, check for rows with an empty `uid`.** If any exist, `0017` fails with `IntegrityError: CHECK constraint failed: user_social_auth_uid_required` (the exact message depends on the database). This only applies if you are coming from social-auth-app-django older than 5.9; if `0017` is already applied, skip this check.
+Which ones you get depends on the social-auth-core version you end up on: with core 5 (social-auth-app-django 6.x) up to `0017`, with core 6 or 7 (social-auth-app-django 7.x or 8.x) up to `0022`.
 
-```console
-python manage.py showmigrations social_django
-```
-
-```console
-python manage.py shell -c "from social_django.models import UserSocialAuth; print(UserSocialAuth.objects.filter(uid='').count())"
-```
-
-or in SQL:
-
-```sql
-SELECT id, provider, user_id FROM social_auth_usersocialauth WHERE uid = '';
-```
-
-GSIS backends always store `gsis-<tax id>` or `gsis-pa-<tax id>` as `uid`, so empty rows come from elsewhere. Decide what to do with them (usually delete them, after a backup), then migrate:
+If you skipped the empty `uid` check of [step 2](#2-back-up-and-check-the-database), run it now, before migrating; the SQL queries there work with any package version. Then migrate:
 
 ```console
 python manage.py migrate social_django
 ```
 
-Existing GSIS logins keep working after the migration: users log in to the same accounts. On social-auth-app-django 7+, rows created before the upgrade keep an empty `id_key`; this does not affect GSIS logins.
+Existing GSIS logins keep working after the migration: users log in to the same accounts. GSIS rows keep an empty `id_key` (migration `0020` only fills it for social-core's own backends); this does not affect GSIS logins.
 
-### 5. Exception names (social-auth-core 6+ only)
+### 6. Exception names and messages (social-auth-core 6+ only)
 
 If you end up on social-auth-core 6 or 7, `AuthForbidden` and `AuthAlreadyAssociated` no longer exist (see [Errors](#errors)). Any of your own code that imports them fails with `ImportError`:
 
@@ -320,10 +387,45 @@ except ImportError:  # social-auth-core 5.x
 
 Search for these names in your code, templates and custom error pages (for example a `SOCIAL_AUTH_LOGIN_ERROR_URL` view that checks the exception class).
 
-### 6. Check
+The error **messages** change too. `SocialAuthExceptionMiddleware` shows the message to the user (as a Django message, or in the `?message=` of the error URL), so check any page or test that matches its text:
+
+| Situation                                   | social-auth-core 5.x                                     | social-auth-core 6 and 7                                                                                                  |
+| ------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| PA login for a user that does not exist     | `Your credentials aren't allowed`                        | `Authentication is not allowed by the application policy.`                                                                |
+| GSIS account linked to a different user     | `This account is already in use.`                        | `This identity is already associated with another account.`                                                               |
+| Callback with a wrong `state`               | `Wrong state parameter given.`                           | `The authentication session is unavailable. Please restart login.`                                                        |
+| Callback without a `state`                  | `Missing needed parameter state`                         | `A required authentication parameter is missing.`                                                                         |
+| GSIS answers with an HTTP error             | Depends on the status; some statuses give a 500          | `The authentication provider rejected the request.` (4xx) or `The authentication provider is temporarily unavailable.` (5xx) |
+| User cancels at GSIS (`error=access_denied`) | `Authentication process canceled`                       | `Authentication process canceled` (unchanged)                                                                             |
+
+### 7. Check
 
 - Log in with each GSIS backend you use, preferably against the `*Testing` backends first.
 - For `gsis_pa`, check that a known employee can log in and an unknown tax ID is refused.
+
+### Rolling back
+
+To go back to `social-auth-gsis`, follow these steps in this order.
+
+> **Warning:** rolling back brings back social-auth-core 4.x, which is affected by CVE-2026-57178. Use it only as a temporary measure.
+
+1. Back up the database as it is now.
+2. **While `social-auth-gsis-mindig` is still installed**, undo the new `social_django` migrations: migrate back to the last migration that was applied before the upgrade (the one you wrote down in [step 2](#2-back-up-and-check-the-database)). Coming from social-auth-app-django 5.4.x or older, that is `0016`:
+
+   ```console
+   python manage.py migrate social_django 0016
+   ```
+
+   The old packages do not contain the newer migration files, so once you reinstall them Django can no longer undo those migrations. Undoing `0018` drops the `id_key` column; `0019` to `0021` change data only and are undone without changes.
+3. Remove the new package, then install the old ones, in this order (see [step 3](#3-replace-the-package) for why):
+
+   ```console
+   pip uninstall social-auth-gsis-mindig
+   pip install social-auth-gsis==0.5.8 social-auth-core==4.5.6 social-auth-app-django==5.4.3
+   ```
+
+   Use the versions you had before the upgrade, and restore them in your requirements file.
+4. If you changed your own code to the new exception names without the `try`/`except` of [step 6](#6-exception-names-and-messages-social-auth-core-6-only), change it back.
 
 ## Development
 
