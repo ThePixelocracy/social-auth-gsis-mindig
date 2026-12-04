@@ -20,9 +20,15 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 
-# Editors
+# Local settings and databases
+.env
+db.sqlite3
+
+# Editors and OS files
 .vscode/
 .idea/
+*.swp
+.DS_Store
 
 # Local reference material (not part of the package)
 reference/

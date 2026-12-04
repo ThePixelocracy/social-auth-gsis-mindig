@@ -15,7 +15,7 @@ authors = [
 ]
 maintainers = [
     { name = "Marilena Kadrevi", email = "kadrevi@thepixelocracy.com" },
-    { name = "Antonios Kritsas", email = "kritsas@thepixelocracy.com"},
+    { name = "Antonios Kritsas", email = "kritsas@thepixelocracy.com" },
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -38,6 +38,11 @@ dependencies = [
     "requests>=2.31.0,<3",
     "xmltodict>=0.13.0,<2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ThePixelocracy/social-auth-gsis-mindig"
+Repository = "https://github.com/ThePixelocracy/social-auth-gsis-mindig"
+Issues = "https://github.com/ThePixelocracy/social-auth-gsis-mindig/issues"
 
 [dependency-groups]
 test = [
