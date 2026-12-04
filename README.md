@@ -1,8 +1,12 @@
 # Social Auth GSIS (mindig fork)
 
+> **Status: alpha.** `1.0.0a1` is a pre-release. Try it in a test environment before you use it in production.
+
 [Python Social Auth](https://python-social-auth.readthedocs.io/en/latest/) backend for the OAuth 2.0 of [GSIS](https://gsis.gr/en) (TaxisNet), intended for use in [Django applications](https://python-social-auth.readthedocs.io/en/latest/configuration/django.html).
 
-`social-auth-gsis-mindig` is a maintained fork of [`social-auth-gsis`](https://pypi.org/project/social-auth-gsis/) 0.5.8. It works with social-auth-core 5, 6 and 7, so it can be used with versions that fix CVE-2026-57178 (fixed in social-auth-core 5.0.0). The original package pins social-auth-core below 5.
+`social-auth-gsis-mindig` is a maintained fork of [`social-auth-gsis`](https://pypi.org/project/social-auth-gsis/) 0.5.8. It works with social-auth-core 5, 6 and 7, so it can be used with versions that fix [CVE-2026-57178](https://github.com/advisories/GHSA-3c93-f73f-qc9h) (GHSA-3c93-f73f-qc9h, fixed in social-auth-core 5.0.0). The original package pins social-auth-core below 5.
+
+"mindig" in the name refers to the Greek Ministry of Digital Governance (mindigital). The package is maintained by its [maintainers](#maintainers).
 
 The import name is unchanged: the package is still imported as `social_auth_gsis`, and backend paths, pipeline paths and settings are the same as in `social-auth-gsis`. Coming from `social-auth-gsis`? See [Upgrading from social-auth-gsis](#upgrading-from-social-auth-gsis).
 
@@ -448,6 +452,15 @@ uvx --with tox-uv tox
 The other envs use the Python that runs tox. The `py310-*` and `py313-*` envs need Python 3.10 and 3.13; you can install them with `uv python install 3.10 3.13`.
 
 Run one env with `uvx --with tox-uv tox -e core7`. To run the tests directly in a development environment: `uv run pytest`.
+
+## Maintainers
+
+- Marilena Kadrevi
+- Antonios Kritsas
+
+`social-auth-gsis`, which this package is a fork of, was written by Paris Kasidiaris.
+
+Report bugs and ask questions in [GitHub issues](https://github.com/ThePixelocracy/social-auth-gsis-mindig/issues). Report security vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
