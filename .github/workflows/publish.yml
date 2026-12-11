@@ -1,0 +1,119 @@
+name: Test and publish to PyPI
+
+# Every push to main (a merged PR) publishes the version in pyproject.toml,
+# unless that version is already on PyPI. To release, bump `version` in
+# pyproject.toml in the PR. A merge without a bump runs the tests and skips
+# publishing.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # The tox envs cover Python 3.10-3.13, core 5-7 and Django 5.2/6.0;
+      # uv downloads the interpreters they ask for.
+      - run: uvx --with tox-uv tox
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      name: ${{ steps.meta.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: meta
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import tomllib
+          p = tomllib.load(open("pyproject.toml", "rb"))["project"]
+          print(f"name={p['name']}")
+          print(f"version={p['version']}")
+          EOF
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  # On a PR, warn when the version was not bumped: merging it will not publish.
+  version-check:
+    if: github.event_name == 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether this version is already on PyPI
+        env:
+          NAME: ${{ needs.build.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/$NAME/$VERSION/json")
+          if [ "$code" = "200" ]; then
+            echo "::warning title=No version bump::$NAME $VERSION is already on PyPI. Bump version in pyproject.toml if this PR should publish a release."
+          else
+            echo "::notice title=Will publish::Merging this PR publishes $NAME $VERSION to PyPI."
+          fi
+
+  # Runs on pushes to main. Uses PyPI trusted publishing (OIDC): no API token
+  # is stored in the repository.
+  publish:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/social-auth-gsis-mindig/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - id: exists
+        env:
+          NAME: ${{ needs.build.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/$NAME/$VERSION/json")
+          if [ "$code" = "200" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Skipped::$NAME $VERSION is already on PyPI; bump version in pyproject.toml to publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.exists.outputs.published == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - if: steps.exists.outputs.published == 'false'
+        uses: pypa/gh-action-pypi-publish@release/v1
+      # Tag the commit and attach the built files to a GitHub release.
+      - if: steps.exists.outputs.published == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          prerelease=""
+          case "$VERSION" in *a*|*b*|*rc*|*dev*) prerelease="--prerelease" ;; esac
+          gh release create "v$VERSION" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --generate-notes $prerelease

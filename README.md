@@ -457,6 +457,10 @@ The other envs use the Python that runs tox. The `py310-*` and `py313-*` envs ne
 
 Run one env with `uvx --with tox-uv tox -e core7`. To run the tests directly in a development environment: `uv run pytest`.
 
+### Releasing
+
+To release, bump `version` in `pyproject.toml` in the PR, then merge it into `main`. The [publish workflow](https://github.com/ThePixelocracy/social-auth-gsis-mindig/blob/main/.github/workflows/publish.yml) runs the tests, publishes the new version to PyPI and creates a `v<version>` GitHub release. A merge without a version bump doesn't publish anything.
+
 ## Maintainers
 
 - Marilena Kadrevi
