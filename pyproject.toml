@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "social-auth-gsis-mindig"
-version = "1.0.0a1"
+version = "1.0.0"
 description = "Social Auth backend for GSIS (maintained fork of social-auth-gsis)"
 readme = "README.md"
 license = "MIT"
@@ -18,7 +18,7 @@ maintainers = [
     { name = "Antonios Kritsas", email = "kritsas@thepixelocracy.com" },
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Framework :: Django",
     "Framework :: Django :: 5.2",
     "Framework :: Django :: 6.0",
