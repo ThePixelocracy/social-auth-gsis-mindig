@@ -11,11 +11,11 @@ license = "MIT"
 requires-python = ">=3.10"
 authors = [
     { name = "Paris Kasidiaris", email = "paris@withlogic.co" },
-    { name = "Marilena Kadrevi", email = "kadrevi@thepixelocracy.com" },
+    { name = "Marilena Kadrevi", email = "engineering@thepixelocracy.com" },
 ]
 maintainers = [
-    { name = "Marilena Kadrevi", email = "kadrevi@thepixelocracy.com" },
-    { name = "Antonios Kritsas", email = "kritsas@thepixelocracy.com" },
+    { name = "Marilena Kadrevi", email = "engineering@thepixelocracy.com" },
+    { name = "Antonios Kritsas", email = "engineering@thepixelocracy.com" },
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
