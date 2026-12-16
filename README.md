@@ -410,10 +410,21 @@ The error **messages** change too. `SocialAuthExceptionMiddleware` shows the mes
 | GSIS answers with an HTTP error             | Depends on the status; some statuses give a 500          | `The authentication provider rejected the request.` (4xx) or `The authentication provider is temporarily unavailable.` (5xx) |
 | User cancels at GSIS (`error=access_denied`) | `Authentication process canceled`                       | `Authentication process canceled` (unchanged)                                                                             |
 
-### 7. Check
+### 7. Other backends and your own code
+
+Installing this package can upgrade social-auth-core to 6 or 7 and social-auth-app-django to 7 or 8. Those releases also change other backends and custom code, for example:
+
+- OpenID Connect backends (Keycloak, Google, Azure AD…) check the `azp` claim of the ID token and reject the login if it doesn't match your client ID.
+- Specialized exception classes, such as `AuthTokenError`, were removed; only `AuthException` and `SocialAuthBaseException` remain.
+- Pipeline steps no longer receive a `request` argument; use `strategy.request` instead.
+
+If your project uses other backends or has its own pipeline steps, read the [social-auth-core](https://github.com/python-social-auth/social-core/blob/master/CHANGELOG.md) and [social-auth-app-django](https://github.com/python-social-auth/social-app-django/blob/master/CHANGELOG.md) changelogs, and test every login method before you deploy to production.
+
+### 8. Check
 
 - Log in with each GSIS backend you use, preferably against the `*Testing` backends first.
 - For `gsis_pa`, check that a known employee can log in and an unknown tax ID is refused.
+- Log in with every other backend your project uses (see [step 7](#7-other-backends-and-your-own-code)).
 
 ### Rolling back
 
