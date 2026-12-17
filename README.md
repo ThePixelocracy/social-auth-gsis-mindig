@@ -1,7 +1,5 @@
 # Social Auth GSIS (mindig fork)
 
-> **Status: alpha.** `1.0.0a1` is a pre-release. Try it in a test environment before you use it in production.
-
 [Python Social Auth](https://python-social-auth.readthedocs.io/en/latest/) backend for the OAuth 2.0 of [GSIS](https://gsis.gr/en) (TaxisNet), intended for use in [Django applications](https://python-social-auth.readthedocs.io/en/latest/configuration/django.html).
 
 `social-auth-gsis-mindig` is a maintained fork of [`social-auth-gsis`](https://pypi.org/project/social-auth-gsis/) 0.5.8. It works with social-auth-core 5, 6 and 7, so it can be used with versions that fix [CVE-2026-57178](https://github.com/advisories/GHSA-3c93-f73f-qc9h) (GHSA-3c93-f73f-qc9h, fixed in social-auth-core 5.0.0). The original package pins social-auth-core below 5.
@@ -32,24 +30,22 @@ On Python 3.10 the newest you can get is social-auth-core 6.x, which also includ
 
 ## Installation
 
-`1.0.0a1` is a pre-release, so pip installs it only if you name the version or pass `--pre`.
-
 ### pip
 
 ```console
-pip install social-auth-gsis-mindig==1.0.0a1
+pip install social-auth-gsis-mindig==1.0.0
 ```
 
 ### Poetry
 
 ```console
-poetry add social-auth-gsis-mindig@1.0.0a1
+poetry add social-auth-gsis-mindig@1.0.0
 ```
 
 ### uv
 
 ```console
-uv add social-auth-gsis-mindig==1.0.0a1
+uv add social-auth-gsis-mindig==1.0.0
 ```
 
 ## Usage
@@ -225,6 +221,14 @@ Both are imported from `social_core.exceptions` and are subclasses of `AuthExcep
 
 - A GSIS login while another user is already logged in keeps that user logged in, and creates and links the `gsis-<tax id>` user without logging in as it. `social-auth-gsis` 0.5.8 with social-auth-core 4.5 and social-auth-app-django 5.4 does the same, so this is not a change from the upgrade.
 
+The following issues end in a server error (500) instead of the login error page, because the error raised is not a social auth error, so `SocialAuthExceptionMiddleware` does not handle it. They will be fixed in a later release:
+
+- An incomplete or invalid userinfo response from GSIS (missing `taxid`, `firstname` or `lastname`, no `userinfo` element, or a body that is not XML) raises `KeyError`, `TypeError` or `ExpatError`.
+- With social-auth-core 5.x, an HTTP error from GSIS that core does not map to a social auth error (for example 500, and 403 on 5.0.x) raises `requests.HTTPError`. With core 6 and 7 every HTTP error from GSIS raises `AuthProviderError`.
+- With `DEBUG = True` and no `SOCIAL_AUTH_GSIS_DEBUG` setting, every login raises `AttributeError` (see [Debug output](#debug-output)).
+
+With social-auth-core 5.x, an HTTP 401 from GSIS (and 403 from 5.1) raises `AuthForbidden`, the same error as a PA login for a user that does not exist (see [Errors](#errors)), so the two cannot be told apart by the exception class. This will also be fixed in a later release.
+
 ## Upgrading from social-auth-gsis
 
 These steps take a project from `social-auth-gsis` 0.5.x (social-auth-core 4.x, social-auth-app-django 5.x) to `social-auth-gsis-mindig`. Your settings, `AUTHENTICATION_BACKENDS`, `SOCIAL_AUTH_PIPELINE` and URLs stay the same. If something goes wrong, see [Rolling back](#rolling-back).
@@ -279,7 +283,7 @@ Both packages install the same `social_auth_gsis` folder, so **remove the old pa
 
 ```console
 pip uninstall social-auth-gsis
-pip install social-auth-gsis-mindig==1.0.0a1
+pip install social-auth-gsis-mindig==1.0.0
 ```
 
 Check that only the new package is installed:
@@ -299,7 +303,7 @@ ModuleNotFoundError: No module named 'social_auth_gsis.backends'
 To fix it, reinstall the new package; `--no-deps` keeps your other packages as they are:
 
 ```console
-pip install --force-reinstall --no-deps social-auth-gsis-mindig==1.0.0a1
+pip install --force-reinstall --no-deps social-auth-gsis-mindig==1.0.0
 ```
 
 In your requirements file, replace `social-auth-gsis` with `social-auth-gsis-mindig`, and remove (or raise) any pins of `social-auth-core` and `social-auth-app-django`:
@@ -308,7 +312,7 @@ In your requirements file, replace `social-auth-gsis` with `social-auth-gsis-min
 -social-auth-gsis==0.5.8
 -social-auth-core==4.5.6
 -social-auth-app-django==5.4.3
-+social-auth-gsis-mindig==1.0.0a1
++social-auth-gsis-mindig==1.0.0
 ```
 
 If you pin them on purpose, pick a matching pair from the table in [Requirements](#requirements), for example `social-auth-core>=6,<7` with `social-auth-app-django>=7,<8`.
@@ -317,17 +321,17 @@ With Poetry, run the two commands one after the other:
 
 ```console
 poetry remove social-auth-gsis
-poetry add social-auth-gsis-mindig@1.0.0a1
+poetry add social-auth-gsis-mindig@1.0.0
 ```
 
 With uv, the same:
 
 ```console
 uv remove social-auth-gsis
-uv add social-auth-gsis-mindig==1.0.0a1
+uv add social-auth-gsis-mindig==1.0.0
 ```
 
-If you use `uv pip` instead of a uv project, run `uv pip uninstall social-auth-gsis` and then `uv pip install social-auth-gsis-mindig==1.0.0a1`. To restore deleted files: `uv pip install --reinstall --no-deps social-auth-gsis-mindig==1.0.0a1`.
+If you use `uv pip` instead of a uv project, run `uv pip uninstall social-auth-gsis` and then `uv pip install social-auth-gsis-mindig==1.0.0`. To restore deleted files: `uv pip install --reinstall --no-deps social-auth-gsis-mindig==1.0.0`.
 
 ### 4. Login buttons become POST forms
 
@@ -406,10 +410,21 @@ The error **messages** change too. `SocialAuthExceptionMiddleware` shows the mes
 | GSIS answers with an HTTP error             | Depends on the status; some statuses give a 500          | `The authentication provider rejected the request.` (4xx) or `The authentication provider is temporarily unavailable.` (5xx) |
 | User cancels at GSIS (`error=access_denied`) | `Authentication process canceled`                       | `Authentication process canceled` (unchanged)                                                                             |
 
-### 7. Check
+### 7. Other backends and your own code
+
+Installing this package can upgrade social-auth-core to 5, 6 or 7 and social-auth-app-django to 6, 7 or 8 (see [Requirements](#requirements)). Those releases also change other backends and custom code, for example:
+
+- From social-auth-core 5.1, OpenID Connect backends, including ones you wrote yourself, check the `azp` claim of the ID token and reject the login if it doesn't match your client ID.
+- From social-auth-core 6, most specialized exception classes, such as `AuthTokenError`, were replaced by new ones, such as `AuthResponseError`. Code that catches `AuthException` keeps working.
+- From social-auth-core 6, pipeline steps no longer receive a `request` argument; use `strategy.request` instead.
+
+If your project uses other backends or has its own pipeline steps, read the [social-auth-core](https://github.com/python-social-auth/social-core/blob/master/CHANGELOG.md) and [social-auth-app-django](https://github.com/python-social-auth/social-app-django/blob/master/CHANGELOG.md) changelogs, and test every login method before you deploy to production.
+
+### 8. Check
 
 - Log in with each GSIS backend you use, preferably against the `*Testing` backends first.
 - For `gsis_pa`, check that a known employee can log in and an unknown tax ID is refused.
+- Log in with every other backend your project uses (see [step 7](#7-other-backends-and-your-own-code)).
 
 ### Rolling back
 

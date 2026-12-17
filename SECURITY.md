@@ -8,7 +8,7 @@ Security fixes go into the latest release of `social-auth-gsis-mindig`. The orig
 
 Please **do not** report security vulnerabilities in public GitHub issues.
 
-Send an email to kadrevi@thepixelocracy.com with:
+Send an email to engineering@thepixelocracy.com with:
 
 - a description of the vulnerability and its impact,
 - steps to reproduce it, or a proof of concept,
